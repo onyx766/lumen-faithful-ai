@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { BookOpen, HandHeart, Compass } from "lucide-react";
+import { BookOpen, HandHeart, Compass, Sparkles } from "lucide-react";
 
 const suggestions = [
   {
@@ -17,7 +17,13 @@ const suggestions = [
     title: "Catholic view on salvation",
     desc: "Balanced overview across traditions.",
   },
+  {
+    icon: Sparkles,
+    title: "Daily devotional topic",
+    desc: "A gentle spiritual reflection for your day.",
+  },
 ];
+
 
 export function PromptSuggestions({
   onPick,
