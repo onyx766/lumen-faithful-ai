@@ -1,4 +1,4 @@
-import { ArrowUp, Mic, Square, Image as ImageIcon } from "lucide-react";
+import { ArrowUp, Mic, Square } from "lucide-react";
 import { useState, useEffect, useRef, type KeyboardEvent } from "react";
 
 export function Composer({
@@ -7,25 +7,23 @@ export function Composer({
   onChange,
   generating,
   onStop,
-  onImageClick,
 }: {
   onSend: (text: string) => void;
   value: string;
   onChange: (v: string) => void;
   generating?: boolean;
   onStop?: () => void;
-  onImageClick?: () => void;
 }) {
   const [focused, setFocused] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [placeholder, setPlaceholder] = useState("Ask about Scripture, request a prayer, or generate sacred art…");
+  const [placeholder, setPlaceholder] = useState("Ask about Scripture or request a prayer…");
 
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth < 768) {
         setPlaceholder("Ask anything...");
       } else {
-        setPlaceholder("Ask about Scripture, request a prayer, or generate sacred art…");
+        setPlaceholder("Ask about Scripture or request a prayer…");
       }
     };
     handleResize();
@@ -157,14 +155,6 @@ export function Composer({
       />
       <div className="flex items-center justify-between px-3 pb-3 pt-1">
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={onImageClick}
-            aria-label="Generate art"
-            className="size-9 grid place-items-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
-          >
-            <ImageIcon className="size-4" />
-          </button>
           <button
             type="button"
             onClick={toggleListening}

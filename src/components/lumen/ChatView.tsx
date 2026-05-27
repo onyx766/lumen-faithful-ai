@@ -29,14 +29,12 @@ export function ChatView({
   thinking,
   generating,
   onStop,
-  onImageClick,
 }: {
   messages: Message[];
   onSend: (text: string) => void;
   thinking: boolean;
   generating: boolean;
   onStop: () => void;
-  onImageClick: () => void;
 }) {
   const [input, setInput] = useState("");
   const [showScrollButton, setShowScrollButton] = useState(false);
@@ -107,8 +105,7 @@ export function ChatView({
                     What would you like to explore today?
                   </h1>
                   <p className="text-muted-foreground mt-4 max-w-md text-[15px] leading-relaxed">
-                    Ask about Scripture, request a prayer, study a passage,
-                    or generate contemplative art — gently and at your pace.
+                    Ask about Scripture, request a prayer, or study a passage — gently and at your pace.
                   </p>
                 </div>
                 <PromptSuggestions onPick={send} />
@@ -158,7 +155,6 @@ export function ChatView({
               onSend={send}
               generating={generating}
               onStop={onStop}
-              onImageClick={onImageClick}
             />
             <p className="mt-3 text-center text-[11px] text-muted-foreground">
               Lumen offers reflection, not doctrine. Verify with your community and conscience.

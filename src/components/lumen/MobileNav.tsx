@@ -1,10 +1,9 @@
-import { MessageSquareText, BookMarked, HandHeart, Images, User } from "lucide-react";
+import { MessageSquareText, BookMarked, HandHeart, User } from "lucide-react";
 
 const tabs = [
   { icon: MessageSquareText, label: "Chat" },
   { icon: BookMarked, label: "Sermons" },
   { icon: HandHeart, label: "Prayers" },
-  { icon: Images, label: "Art" },
   { icon: User, label: "Me" },
 ];
 
@@ -15,7 +14,7 @@ export function MobileNav() {
       className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-background/85 backdrop-blur-xl border-t border-border"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <ul className="grid grid-cols-5">
+      <ul className="grid grid-cols-4">
         {tabs.map((t, i) => (
           <li key={t.label}>
             <button

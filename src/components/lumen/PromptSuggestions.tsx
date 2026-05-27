@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { BookOpen, HandHeart, Compass, ImageIcon } from "lucide-react";
+import { BookOpen, HandHeart, Compass } from "lucide-react";
 
 const suggestions = [
   {
@@ -16,11 +16,6 @@ const suggestions = [
     icon: Compass,
     title: "Catholic view on salvation",
     desc: "Balanced overview across traditions.",
-  },
-  {
-    icon: ImageIcon,
-    title: "Create peaceful Bible artwork",
-    desc: "Generate a serene illustration to reflect on.",
   },
 ];
 
