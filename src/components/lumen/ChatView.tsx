@@ -123,7 +123,7 @@ export function ChatView({
                 {messages.map((m) => (
                   <ChatMessage key={m.id} message={m} />
                 ))}
-                {thinking && <TypingIndicator />}
+                {thinking && messages[messages.length - 1]?.role !== "assistant" && <TypingIndicator />}
                 <div ref={endRef} />
               </motion.div>
             )}

@@ -82,11 +82,6 @@ export function ChatMessage({ message }: { message: Message }) {
   const [copied, setCopied] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
 
-  // If the message has no content and no scripture card, do not render it
-  if (!message.content?.trim() && !message.scripture) {
-    return null;
-  }
-
   // Filter sources to only show those that are explicitly referenced as citations in the text
   const citedSources =
     message.sources?.filter((_, idx) => {
@@ -120,92 +115,101 @@ export function ChatMessage({ message }: { message: Message }) {
         )}
 
         <div className={cn("min-w-0 space-y-2", isUser && "text-right")}>
-          {message.content && (
-            <div className="relative">
-              <div
-                className={cn(
-                  "inline-block text-[15px] leading-relaxed text-left",
-                  isUser
-                    ? "bg-primary text-primary-foreground px-4 py-2.5 rounded-2xl rounded-tr-sm shadow-elegant"
-                    : "text-foreground w-full"
-                )}
-              >
-                {renderFormattedContent(message.content, isUser)}
+          {!isUser && !message.content && !message.scripture ? (
+            <div className="flex items-center gap-2 text-muted-foreground text-[15px] font-medium pl-1 animate-pulse h-8">
+              <Loader2 className="size-4 animate-spin text-gold shrink-0" />
+              <span>Thinking...</span>
+            </div>
+          ) : (
+            <>
+              {message.content && (
+                <div className="relative">
+                  <div
+                    className={cn(
+                      "inline-block text-[15px] leading-relaxed text-left",
+                      isUser
+                        ? "bg-primary text-primary-foreground px-4 py-2.5 rounded-2xl rounded-tr-sm shadow-elegant"
+                        : "text-foreground w-full"
+                    )}
+                  >
+                    {renderFormattedContent(message.content, isUser)}
 
-                {/* Collapsible Sources list (assistant messages only) */}
-                {!isUser && citedSources.length > 0 && (
-                  <div className="mt-3.5 pt-3 border-t border-border/30 text-left select-none space-y-2">
-                    <button
-                      onClick={() => setSourcesOpen(!sourcesOpen)}
-                      className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest font-bold text-muted-foreground/75 hover:text-foreground transition-all cursor-pointer bg-transparent border-0 p-0 focus:outline-none"
-                    >
-                      <span>Sources & Citations ({citedSources.length})</span>
-                      <ChevronDown
-                        className={cn(
-                          "size-3 text-muted-foreground transition-transform duration-300 ease-out",
-                          sourcesOpen ? "rotate-180 text-foreground" : ""
+                    {/* Collapsible Sources list (assistant messages only) */}
+                    {!isUser && citedSources.length > 0 && (
+                      <div className="mt-3.5 pt-3 border-t border-border/30 text-left select-none space-y-2">
+                        <button
+                          onClick={() => setSourcesOpen(!sourcesOpen)}
+                          className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest font-bold text-muted-foreground/75 hover:text-foreground transition-all cursor-pointer bg-transparent border-0 p-0 focus:outline-none"
+                        >
+                          <span>Sources & Citations ({citedSources.length})</span>
+                          <ChevronDown
+                            className={cn(
+                              "size-3 text-muted-foreground transition-transform duration-300 ease-out",
+                              sourcesOpen ? "rotate-180 text-foreground" : ""
+                            )}
+                          />
+                        </button>
+                        {sourcesOpen && (
+                          <ul className="space-y-1.5 text-xs text-muted-foreground/90 font-sans animate-in fade-in slide-in-from-top-1 duration-200">
+                            {citedSources.map((src, idx) => {
+                              // Find original 1-based index to match badge number in text
+                              const originalIdx = message.sources ? message.sources.indexOf(src) : idx;
+                              return (
+                                <li key={idx} className="flex items-center gap-1.5 leading-relaxed">
+                                  <span className="font-bold text-gold font-mono text-[9px] bg-muted px-1.5 py-0.5 rounded border border-border/50 shrink-0">
+                                    [{originalIdx + 1}]
+                                  </span>
+                                  <span className="font-semibold text-foreground/90 truncate max-w-[160px] sm:max-w-[280px]">
+                                    {src.filename}
+                                  </span>
+                                  <span className="text-muted-foreground/60 shrink-0 text-[11px]">(page {src.page})</span>
+                                  <span className="text-muted-foreground/30 shrink-0 select-none">·</span>
+                                  <span className="text-green-500 dark:text-green-400 font-semibold shrink-0 text-[11px]">
+                                    {formatScore(src.score)} relevant
+                                  </span>
+                                </li>
+                              );
+                            })}
+                          </ul>
                         )}
-                      />
-                    </button>
-                    {sourcesOpen && (
-                      <ul className="space-y-1.5 text-xs text-muted-foreground/90 font-sans animate-in fade-in slide-in-from-top-1 duration-200">
-                        {citedSources.map((src, idx) => {
-                          // Find original 1-based index to match badge number in text
-                          const originalIdx = message.sources ? message.sources.indexOf(src) : idx;
-                          return (
-                            <li key={idx} className="flex items-center gap-1.5 leading-relaxed">
-                              <span className="font-bold text-gold font-mono text-[9px] bg-muted px-1.5 py-0.5 rounded border border-border/50 shrink-0">
-                                [{originalIdx + 1}]
-                              </span>
-                              <span className="font-semibold text-foreground/90 truncate max-w-[160px] sm:max-w-[280px]">
-                                {src.filename}
-                              </span>
-                              <span className="text-muted-foreground/60 shrink-0 text-[11px]">(page {src.page})</span>
-                              <span className="text-muted-foreground/30 shrink-0 select-none">·</span>
-                              <span className="text-green-500 dark:text-green-400 font-semibold shrink-0 text-[11px]">
-                                {formatScore(src.score)} relevant
-                              </span>
-                            </li>
-                          );
-                        })}
-                      </ul>
+                      </div>
                     )}
                   </div>
-                )}
-              </div>
-              
-              {/* Timestamp & Copy Action */}
-              <div
-                className={cn(
-                  "flex items-center gap-1.5 mt-1 px-1 select-none text-[10px] text-muted-foreground/75",
-                  isUser ? "justify-end" : "justify-start"
-                )}
-              >
-                <time className="font-mono text-[10px] text-muted-foreground/85">
-                  {formatTime(message.timestamp)}
-                </time>
-                <span className="text-muted-foreground/30 select-none">·</span>
-                <button
-                  onClick={handleCopy}
-                  className="text-muted-foreground/50 hover:text-foreground transition-colors p-0.5 rounded cursor-pointer shrink-0"
-                  aria-label="Copy message"
-                >
-                  {copied ? (
-                    <Check className="size-3 text-green-500 dark:text-green-400 animate-in fade-in zoom-in-50 duration-200" />
-                  ) : (
-                    <Copy className="size-3" />
-                  )}
-                </button>
-              </div>
-            </div>
-          )}
-          {message.scripture && (
-            <ScriptureCard
-              reference={message.scripture.reference}
-              translation={message.scripture.translation}
-              text={message.scripture.text}
-              explanation={message.scripture.explanation}
-            />
+                  
+                  {/* Timestamp & Copy Action */}
+                  <div
+                    className={cn(
+                      "flex items-center gap-1.5 mt-1 px-1 select-none text-[10px] text-muted-foreground/75",
+                      isUser ? "justify-end" : "justify-start"
+                    )}
+                  >
+                    <time className="font-mono text-[10px] text-muted-foreground/85">
+                      {formatTime(message.timestamp)}
+                    </time>
+                    <span className="text-muted-foreground/30 select-none">·</span>
+                    <button
+                      onClick={handleCopy}
+                      className="text-muted-foreground/50 hover:text-foreground transition-colors p-0.5 rounded cursor-pointer shrink-0"
+                      aria-label="Copy message"
+                    >
+                      {copied ? (
+                        <Check className="size-3 text-green-500 dark:text-green-400 animate-in fade-in zoom-in-50 duration-200" />
+                      ) : (
+                        <Copy className="size-3" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {message.scripture && (
+                <ScriptureCard
+                  reference={message.scripture.reference}
+                  translation={message.scripture.translation}
+                  text={message.scripture.text}
+                  explanation={message.scripture.explanation}
+                />
+              )}
+            </>
           )}
         </div>
       </div>
