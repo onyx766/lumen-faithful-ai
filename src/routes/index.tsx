@@ -214,6 +214,48 @@ function Home() {
       })
     );
 
+    const normalizedText = text.trim().toLowerCase();
+    const isImageCommand =
+      text.startsWith("/draw") ||
+      text.startsWith("/image") ||
+      normalizedText.startsWith("draw ") ||
+      normalizedText.startsWith("generate ") ||
+      normalizedText.includes("generate artwork") ||
+      normalizedText.includes("create peaceful bible artwork") ||
+      normalizedText.includes("peaceful bible artwork") ||
+      normalizedText.includes("generate an image") ||
+      normalizedText.includes("create an image") ||
+      normalizedText.includes("generate image") ||
+      normalizedText.includes("create image") ||
+      normalizedText.includes("make a drawing") ||
+      normalizedText.includes("make an illustration");
+
+    if (isImageCommand) {
+      setThinking(true);
+      setTimeout(() => {
+        setThinking(false);
+        const assistantMsg: Message = {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: "IMAGE_GENERATION_COMING_SOON",
+          timestamp: Date.now(),
+        };
+
+        setConversations((prev) =>
+          prev.map((c) => {
+            if (c.id === activeId) {
+              return {
+                ...c,
+                messages: [...c.messages, assistantMsg],
+              };
+            }
+            return c;
+          })
+        );
+      }, 1000);
+      return;
+    }
+
     setThinking(true);
     setGenerating(true);
 
@@ -385,6 +427,33 @@ function Home() {
     }
   };
 
+  const handleImageClick = () => {
+    if (!activeId) return;
+
+    setThinking(true);
+    setTimeout(() => {
+      setThinking(false);
+      const assistantMsg: Message = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: "IMAGE_GENERATION_COMING_SOON",
+        timestamp: Date.now(),
+      };
+
+      setConversations((prev) =>
+        prev.map((c) => {
+          if (c.id === activeId) {
+            return {
+              ...c,
+              messages: [...c.messages, assistantMsg],
+            };
+          }
+          return c;
+        })
+      );
+    }, 800);
+  };
+
   const activeConv = conversations.find((c) => c.id === activeId);
 
   return (
@@ -407,6 +476,7 @@ function Home() {
             thinking={thinking}
             generating={generating}
             onStop={handleStopGeneration}
+            onImageClick={handleImageClick}
           />
         </main>
       </div>

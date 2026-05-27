@@ -1,4 +1,4 @@
-import { ArrowUp, Sparkles, Mic, Square } from "lucide-react";
+import { ArrowUp, Mic, Square, Image as ImageIcon } from "lucide-react";
 import { useState, useEffect, useRef, type KeyboardEvent } from "react";
 
 export function Composer({
@@ -7,25 +7,49 @@ export function Composer({
   onChange,
   generating,
   onStop,
+  onImageClick,
 }: {
   onSend: (text: string) => void;
   value: string;
   onChange: (v: string) => void;
   generating?: boolean;
   onStop?: () => void;
+  onImageClick?: () => void;
 }) {
   const [focused, setFocused] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [placeholder, setPlaceholder] = useState("Ask about Scripture, request a prayer, or generate sacred art…");
 
-  // Auto-adjust height to fit content (including wrapped placeholder on mount)
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 768) {
+        setPlaceholder("Ask anything...");
+      } else {
+        setPlaceholder("Ask about Scripture, request a prayer, or generate sacred art…");
+      }
+    };
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // Auto-adjust height to fit content (including wrapped placeholder on mobile/narrow screens)
   useEffect(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
 
     // Reset height temporarily to get accurate measurements
     textarea.style.height = "auto";
-    // Set height to match the scroll height of the contents
-    textarea.style.height = `${textarea.scrollHeight}px`;
+    
+    // If empty, temporarily set the value to the placeholder to measure its wrapped scrollHeight
+    if (!value && textarea.placeholder) {
+      const originalVal = textarea.value;
+      textarea.value = textarea.placeholder;
+      textarea.style.height = `${textarea.scrollHeight}px`;
+      textarea.value = originalVal;
+    } else {
+      textarea.style.height = `${textarea.scrollHeight}px`;
+    }
   }, [value]);
 
   const [listening, setListening] = useState(false);
@@ -127,13 +151,20 @@ export function Composer({
         onKeyDown={onKey}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        placeholder="Ask about Scripture, request a prayer, or generate sacred art…"
+        placeholder={placeholder}
         aria-label="Message Lumen"
         className="w-full bg-transparent resize-none px-5 pt-4 pb-2 text-[15px] leading-relaxed placeholder:text-muted-foreground/70 focus:outline-none max-h-48 overflow-y-auto"
       />
       <div className="flex items-center justify-between px-3 pb-3 pt-1">
         <div className="flex items-center gap-1">
-          <IconBtn label="Tools"><Sparkles className="size-4" /></IconBtn>
+          <button
+            type="button"
+            onClick={onImageClick}
+            aria-label="Generate art"
+            className="size-9 grid place-items-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
+          >
+            <ImageIcon className="size-4" />
+          </button>
           <button
             type="button"
             onClick={toggleListening}

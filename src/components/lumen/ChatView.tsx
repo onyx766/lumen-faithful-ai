@@ -29,12 +29,14 @@ export function ChatView({
   thinking,
   generating,
   onStop,
+  onImageClick,
 }: {
   messages: Message[];
   onSend: (text: string) => void;
   thinking: boolean;
   generating: boolean;
   onStop: () => void;
+  onImageClick: () => void;
 }) {
   const [input, setInput] = useState("");
   const [showScrollButton, setShowScrollButton] = useState(false);
@@ -156,6 +158,7 @@ export function ChatView({
               onSend={send}
               generating={generating}
               onStop={onStop}
+              onImageClick={onImageClick}
             />
             <p className="mt-3 text-center text-[11px] text-muted-foreground">
               Lumen offers reflection, not doctrine. Verify with your community and conscience.
