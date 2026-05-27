@@ -407,20 +407,34 @@ function Home() {
       setGenerating(false);
       abortControllerRef.current = null;
 
-      const errorMsg: Message = {
-        id: crypto.randomUUID(),
-        role: "assistant",
-        content: "I apologize, but I encountered an error connecting to the reflection service. Please try sending your message again.",
-        timestamp: Date.now(),
-      };
-
       setConversations((prev) =>
         prev.map((c) => {
           if (c.id === activeId) {
-            return {
-              ...c,
-              messages: [...c.messages, errorMsg],
-            };
+            const hasEmptyAssistant = c.messages.some((m) => m.id === assistantMsgId);
+            if (hasEmptyAssistant) {
+              return {
+                ...c,
+                messages: c.messages.map((m) =>
+                  m.id === assistantMsgId
+                    ? {
+                        ...m,
+                        content: "I apologize, but I encountered an error connecting to the reflection service. Please try sending your message again.",
+                      }
+                    : m
+                ),
+              };
+            } else {
+              const errorMsg: Message = {
+                id: crypto.randomUUID(),
+                role: "assistant",
+                content: "I apologize, but I encountered an error connecting to the reflection service. Please try sending your message again.",
+                timestamp: Date.now(),
+              };
+              return {
+                ...c,
+                messages: [...c.messages, errorMsg],
+              };
+            }
           }
           return c;
         })

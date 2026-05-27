@@ -82,6 +82,11 @@ export function ChatMessage({ message }: { message: Message }) {
   const [copied, setCopied] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
 
+  // If the message has no content and no scripture card, do not render it
+  if (!message.content?.trim() && !message.scripture) {
+    return null;
+  }
+
   // Filter sources to only show those that are explicitly referenced as citations in the text
   const citedSources =
     message.sources?.filter((_, idx) => {
