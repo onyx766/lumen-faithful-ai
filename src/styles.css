@@ -1,0 +1,154 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+/* Lumen — a Christianity-focused AI assistant
+ * Palette: soft ivory, warm sand, deep navy, subtle gold.
+ * All colors in oklch. Components consume tokens — never raw hex.
+ */
+
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --shadow-elegant: 0 1px 2px oklch(0.2 0.03 260 / 0.04), 0 8px 30px -12px oklch(0.2 0.03 260 / 0.12);
+  --shadow-glow: 0 0 0 1px oklch(0.78 0.13 85 / 0.18), 0 12px 40px -16px oklch(0.78 0.13 85 / 0.35);
+}
+
+:root {
+  --radius: 0.875rem;
+
+  /* Surfaces */
+  --background: oklch(0.985 0.006 85);        /* warm ivory */
+  --foreground: oklch(0.22 0.04 260);          /* deep navy ink */
+
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.04 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.04 260);
+
+  /* Brand */
+  --primary: oklch(0.28 0.06 260);             /* deep navy */
+  --primary-foreground: oklch(0.985 0.006 85);
+
+  --secondary: oklch(0.955 0.012 80);          /* warm sand */
+  --secondary-foreground: oklch(0.28 0.06 260);
+
+  --muted: oklch(0.96 0.008 80);
+  --muted-foreground: oklch(0.48 0.025 260);
+
+  --accent: oklch(0.94 0.025 85);
+  --accent-foreground: oklch(0.28 0.06 260);
+
+  /* Gold — used sparingly */
+  --gold: oklch(0.78 0.13 85);
+  --gold-foreground: oklch(0.22 0.04 260);
+
+  --destructive: oklch(0.58 0.2 27);
+  --destructive-foreground: oklch(0.99 0 0);
+
+  --border: oklch(0.91 0.012 80);
+  --input: oklch(0.91 0.012 80);
+  --ring: oklch(0.78 0.13 85);
+
+  --sidebar: oklch(0.975 0.008 85);
+  --sidebar-foreground: oklch(0.3 0.04 260);
+  --sidebar-primary: oklch(0.28 0.06 260);
+  --sidebar-primary-foreground: oklch(0.985 0.006 85);
+  --sidebar-accent: oklch(0.94 0.018 85);
+  --sidebar-accent-foreground: oklch(0.28 0.06 260);
+  --sidebar-border: oklch(0.91 0.012 80);
+  --sidebar-ring: oklch(0.78 0.13 85);
+
+  /* Gradients */
+  --gradient-dawn: radial-gradient(120% 80% at 50% 0%, oklch(0.97 0.04 85 / 0.7), transparent 60%),
+                   radial-gradient(80% 60% at 90% 100%, oklch(0.86 0.06 250 / 0.35), transparent 60%);
+  --gradient-gold: linear-gradient(135deg, oklch(0.86 0.11 88), oklch(0.74 0.14 70));
+  --gradient-navy: linear-gradient(160deg, oklch(0.3 0.06 260), oklch(0.22 0.05 265));
+}
+
+@layer base {
+  * { border-color: var(--color-border); }
+  html, body { height: 100%; }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: oklch(0.78 0.13 85 / 0.35); }
+}
+
+@layer utilities {
+  .font-serif { font-family: var(--font-serif); }
+  .bg-dawn { background-image: var(--gradient-dawn); }
+  .bg-gold-gradient { background-image: var(--gradient-gold); }
+  .bg-navy-gradient { background-image: var(--gradient-navy); }
+  .shadow-elegant { box-shadow: var(--shadow-elegant); }
+  .shadow-glow { box-shadow: var(--shadow-glow); }
+  .text-gold { color: var(--color-gold); }
+  .ring-gold { --tw-ring-color: var(--color-gold); }
+
+  /* hairline divider */
+  .divider-gold {
+    background: linear-gradient(90deg, transparent, oklch(0.78 0.13 85 / 0.5), transparent);
+    height: 1px;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  .shimmer {
+    background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.6), transparent);
+    background-size: 200% 100%;
+    animation: shimmer 1.8s linear infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+    40% { opacity: 1; transform: translateY(-2px); }
+  }
+  .typing-dot { animation: pulse-dot 1.2s ease-in-out infinite; }
+}
