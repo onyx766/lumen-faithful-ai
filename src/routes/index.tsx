@@ -263,8 +263,9 @@ function Home() {
     abortControllerRef.current = controller;
     const assistantMsgId = crypto.randomUUID();
 
-    try {
-      const response = await fetch("https://lumenrag.manikantadarapureddy.in/rag", {
+     try {
+      const ragApiUrl = import.meta.env.VITE_RAG_API_URL;
+      const response = await fetch(ragApiUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
