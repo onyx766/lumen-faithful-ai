@@ -1,14 +1,18 @@
-import { ArrowUp, Sparkles, Mic } from "lucide-react";
+import { ArrowUp, Sparkles, Mic, Square } from "lucide-react";
 import { useState, useEffect, useRef, type KeyboardEvent } from "react";
 
 export function Composer({
   onSend,
   value,
   onChange,
+  generating,
+  onStop,
 }: {
   onSend: (text: string) => void;
   value: string;
   onChange: (v: string) => void;
+  generating?: boolean;
+  onStop?: () => void;
 }) {
   const [focused, setFocused] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -146,14 +150,24 @@ export function Composer({
             <Mic className="size-4" />
           </button>
         </div>
-        <button
-          onClick={send}
-          disabled={!value.trim()}
-          aria-label="Send message"
-          className="size-9 rounded-full bg-navy-gradient text-primary-foreground grid place-items-center disabled:opacity-40 disabled:cursor-not-allowed hover:shadow-glow transition-all"
-        >
-          <ArrowUp className="size-4" />
-        </button>
+        {generating ? (
+          <button
+            onClick={onStop}
+            aria-label="Stop generating"
+            className="size-9 rounded-full bg-navy-gradient text-primary-foreground grid place-items-center hover:shadow-glow transition-all cursor-pointer"
+          >
+            <Square className="size-3.5 fill-current" />
+          </button>
+        ) : (
+          <button
+            onClick={send}
+            disabled={!value.trim()}
+            aria-label="Send message"
+            className="size-9 rounded-full bg-navy-gradient text-primary-foreground grid place-items-center disabled:opacity-40 disabled:cursor-not-allowed hover:shadow-glow transition-all"
+          >
+            <ArrowUp className="size-4" />
+          </button>
+        )}
       </div>
     </div>
   );

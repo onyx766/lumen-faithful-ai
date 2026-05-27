@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { ArrowDown } from "lucide-react";
 import { PromptSuggestions } from "./PromptSuggestions";
 import { ChatMessage, type Message, TypingIndicator } from "./ChatMessage";
 import { Composer } from "./Composer";
@@ -26,17 +27,44 @@ export function ChatView({
   messages,
   onSend,
   thinking,
+  generating,
+  onStop,
 }: {
   messages: Message[];
   onSend: (text: string) => void;
   thinking: boolean;
+  generating: boolean;
+  onStop: () => void;
 }) {
   const [input, setInput] = useState("");
+  const [showScrollButton, setShowScrollButton] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, thinking]);
+
+  const handleScroll = () => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    // Only show if there is actually a scrollable element (content exceeds view height)
+    const isScrollable = container.scrollHeight > container.clientHeight;
+    if (!isScrollable) {
+      setShowScrollButton(false);
+      return;
+    }
+
+    // Check if user has scrolled up by more than 200px from the bottom
+    const distanceFromBottom =
+      container.scrollHeight - container.scrollTop - container.clientHeight;
+    setShowScrollButton(distanceFromBottom > 200);
+  };
+
+  const scrollToBottom = () => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  };
 
   const send = (text: string) => {
     onSend(text);
@@ -50,7 +78,11 @@ export function ChatView({
       {/* gradient veil */}
       <div className="pointer-events-none absolute inset-0 bg-dawn opacity-80" />
 
-      <div className="relative flex-1 overflow-y-auto">
+      <div
+        ref={scrollContainerRef}
+        onScroll={handleScroll}
+        className="relative flex-1 overflow-y-auto"
+      >
         <div className="mx-auto max-w-3xl px-4 sm:px-6 py-8 pb-40 md:pb-10">
           <AnimatePresence mode="wait">
             {empty ? (
@@ -99,10 +131,32 @@ export function ChatView({
 
       {/* composer */}
       <div className="relative">
+        {/* Scroll to bottom button (perfectly centered above the input box) */}
+        <AnimatePresence>
+          {showScrollButton && (
+            <motion.button
+              initial={{ opacity: 0, y: 10, scale: 0.9, x: "-50%" }}
+              animate={{ opacity: 1, y: 0, scale: 1, x: "-50%" }}
+              exit={{ opacity: 0, y: 10, scale: 0.9, x: "-50%" }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              onClick={scrollToBottom}
+              className="absolute -top-14 left-1/2 z-30 size-9 rounded-full bg-navy-gradient text-primary-foreground shadow-glow grid place-items-center cursor-pointer border border-border/30 active:scale-95"
+              aria-label="Scroll to bottom"
+            >
+              <ArrowDown className="size-4 animate-bounce" style={{ animationDuration: "2s" }} />
+            </motion.button>
+          )}
+        </AnimatePresence>
         <div className="absolute inset-x-0 -top-8 h-8 bg-gradient-to-t from-background to-transparent pointer-events-none" />
         <div className="px-4 sm:px-6 pb-6 sm:pb-8 pt-2">
           <div className="mx-auto max-w-3xl">
-            <Composer value={input} onChange={setInput} onSend={send} />
+            <Composer
+              value={input}
+              onChange={setInput}
+              onSend={send}
+              generating={generating}
+              onStop={onStop}
+            />
             <p className="mt-3 text-center text-[11px] text-muted-foreground">
               Lumen offers reflection, not doctrine. Verify with your community and conscience.
             </p>

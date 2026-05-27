@@ -1,13 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { AppSidebar } from "@/components/lumen/AppSidebar";
 import { TopBar } from "@/components/lumen/TopBar";
 import { ChatView } from "@/components/lumen/ChatView";
+
+export type Source = {
+  filename: string;
+  page: number;
+  score: number;
+};
 
 export type Message = {
   id: string;
   role: "user" | "assistant";
   content: string;
+  timestamp?: number;
+  sources?: Source[];
   scripture?: {
     reference: string;
     translation: string;
@@ -25,6 +33,7 @@ export type Conversation = {
 
 const STORAGE_KEY = "lumen_conversations_v1";
 const ACTIVE_ID_KEY = "lumen_active_id_v1";
+const SIDEBAR_OPEN_KEY = "lumen_sidebar_open_v1";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -35,7 +44,19 @@ function Home() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [thinking, setThinking] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  const handleStopGeneration = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    setThinking(false);
+    setGenerating(false);
+  };
 
   // Initialize and load conversations on mount
   useEffect(() => {
@@ -46,6 +67,14 @@ function Home() {
     if (storedConvs) {
       try {
         convs = JSON.parse(storedConvs);
+        // Backfill missing timestamps for backward compatibility
+        convs = convs.map((c) => ({
+          ...c,
+          messages: c.messages.map((m, idx) => ({
+            ...m,
+            timestamp: m.timestamp || (c.createdAt + idx * 60 * 1000),
+          })),
+        }));
         setConversations(convs);
       } catch (e) {
         console.error("Failed to load stored conversations:", e);
@@ -69,9 +98,15 @@ function Home() {
       setActiveId(newId);
     }
 
-    // Set sidebar defaults based on viewport on mount
-    if (window.innerWidth < 768) {
+    // Set sidebar defaults based on viewport and storage on client mount
+    const isMobile = window.innerWidth < 768;
+    if (isMobile) {
       setSidebarOpen(false);
+    } else {
+      const stored = localStorage.getItem(SIDEBAR_OPEN_KEY);
+      if (stored !== null) {
+        setSidebarOpen(stored === "true");
+      }
     }
 
     setIsLoaded(true);
@@ -90,6 +125,13 @@ function Home() {
       localStorage.setItem(ACTIVE_ID_KEY, activeId);
     }
   }, [activeId, isLoaded]);
+
+  // Save sidebar state to localStorage
+  useEffect(() => {
+    if (isLoaded) {
+      localStorage.setItem(SIDEBAR_OPEN_KEY, sidebarOpen.toString());
+    }
+  }, [sidebarOpen, isLoaded]);
 
   const handleNewConversation = () => {
     // If there is already an empty draft conversation, just switch to it
@@ -132,14 +174,26 @@ function Home() {
     }
   };
 
-  const handleSendMessage = (text: string) => {
+  const handleSendMessage = async (text: string) => {
     if (!activeId) return;
 
     const userMsg: Message = {
       id: crypto.randomUUID(),
       role: "user",
       content: text,
+      timestamp: Date.now(),
     };
+
+    // Extract conversation history before adding user's new message to state
+    const activeConv = conversations.find((c) => c.id === activeId);
+    const history = activeConv
+      ? activeConv.messages
+          .filter((m) => m.content)
+          .map((m) => ({
+            role: m.role,
+            content: m.content,
+          }))
+      : [];
 
     setConversations((prev) =>
       prev.map((c) => {
@@ -161,37 +215,40 @@ function Home() {
     );
 
     setThinking(true);
+    setGenerating(true);
 
-    setTimeout(() => {
-      setThinking(false);
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const assistantMsgId = crypto.randomUUID();
 
-      const seedResponse = {
-        id: crypto.randomUUID(),
-        role: "assistant" as const,
-        content:
-          "John 3:16 is the heart of the Gospel — the announcement that God's love is not an abstraction but a gift. Here is the verse, and a brief reflection underneath:",
-        scripture: {
-          reference: "John 3:16",
-          translation: "ESV",
-          text:
-            "For God so loved the world, that he gave his only Son, that whoever believes in him should not perish but have eternal life.",
-          explanation:
-            "Three movements quietly unfold: divine love (\"so loved\"), self-giving sacrifice (\"he gave\"), and an open invitation (\"whoever believes\"). The verse holds both the cost and the welcome of grace — eternal life is not earned, but received.",
+    try {
+      const response = await fetch("https://lumenrag.manikantadarapureddy.in/rag", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
+        body: JSON.stringify({
+          query: text,
+          history: history,
+          stream: true,
+        }),
+        signal: controller.signal,
+      });
+
+      if (!response.ok || !response.body) {
+        throw new Error("Failed to connect to reflection service");
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+
+      // Create initial assistant message in state
+      const assistantMsg: Message = {
+        id: assistantMsgId,
+        role: "assistant",
+        content: "",
+        timestamp: Date.now(),
       };
-
-      // Check if it's the first assistant message for this active conversation
-      const activeConv = conversations.find((c) => c.id === activeId);
-      const isFirstReply = activeConv ? activeConv.messages.length === 0 : true;
-
-      const assistantMsg: Message = isFirstReply
-        ? seedResponse
-        : {
-            id: crypto.randomUUID(),
-            role: "assistant",
-            content:
-              "Let's reflect together. I'll offer a Scripture passage, a short interpretation, and a quiet prayer you can carry into the day.",
-          };
 
       setConversations((prev) =>
         prev.map((c) => {
@@ -204,7 +261,128 @@ function Home() {
           return c;
         })
       );
-    }, 1200);
+
+      let done = false;
+      let accumulatedContent = "";
+      let sources: Source[] = [];
+
+      while (!done) {
+        const { value, done: doneReading } = await reader.read();
+        done = doneReading;
+        if (value) {
+          const chunk = decoder.decode(value, { stream: !done });
+          
+          // Split by newline to capture individual NDJSON lines
+          const lines = chunk.split("\n").filter(Boolean);
+          
+          for (const line of lines) {
+            try {
+              const parsed = JSON.parse(line);
+              if (parsed.type === "chunk") {
+                accumulatedContent += parsed.content;
+              } else if (parsed.type === "citations") {
+                sources = parsed.sources || [];
+              }
+            } catch (err) {
+              // Fallback: If line fails to parse, treat raw line text as direct content
+              accumulatedContent += line;
+            }
+          }
+
+          // Turn off the thinking indicator as soon as the first chunk arrives
+          setThinking(false);
+
+          setConversations((prev) =>
+            prev.map((c) => {
+              if (c.id === activeId) {
+                return {
+                  ...c,
+                  messages: c.messages.map((m) =>
+                    m.id === assistantMsgId 
+                      ? { ...m, content: accumulatedContent, sources } 
+                      : m
+                  ),
+                };
+              }
+              return c;
+            })
+          );
+        }
+      }
+
+      // Ensure typing indicator is disabled
+      setThinking(false);
+      setGenerating(false);
+      abortControllerRef.current = null;
+    } catch (error: any) {
+      if (error.name === "AbortError") {
+        console.log("Stream generation aborted by user.");
+        setThinking(false);
+        setGenerating(false);
+        abortControllerRef.current = null;
+
+        // Gracefully show that the generation was stopped by the user
+        setConversations((prev) =>
+          prev.map((c) => {
+            if (c.id === activeId) {
+              const msgExists = c.messages.some((m) => m.id === assistantMsgId);
+              if (msgExists) {
+                return {
+                  ...c,
+                  messages: c.messages.map((m) =>
+                    m.id === assistantMsgId
+                      ? {
+                          ...m,
+                          content: m.content
+                            ? `${m.content}\n\nGeneration stopped by user.`
+                            : "Generation stopped by user.",
+                        }
+                      : m
+                  ),
+                };
+              } else {
+                const stoppedMsg: Message = {
+                  id: assistantMsgId,
+                  role: "assistant",
+                  content: "Generation stopped by user.",
+                  timestamp: Date.now(),
+                };
+                return {
+                  ...c,
+                  messages: [...c.messages, stoppedMsg],
+                };
+              }
+            }
+            return c;
+          })
+        );
+        return;
+      }
+
+      console.error("Error fetching from RAG API:", error);
+      setThinking(false);
+      setGenerating(false);
+      abortControllerRef.current = null;
+
+      const errorMsg: Message = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: "I apologize, but I encountered an error connecting to the reflection service. Please try sending your message again.",
+        timestamp: Date.now(),
+      };
+
+      setConversations((prev) =>
+        prev.map((c) => {
+          if (c.id === activeId) {
+            return {
+              ...c,
+              messages: [...c.messages, errorMsg],
+            };
+          }
+          return c;
+        })
+      );
+    }
   };
 
   const activeConv = conversations.find((c) => c.id === activeId);
@@ -227,6 +405,8 @@ function Home() {
             messages={activeConv ? activeConv.messages : []}
             onSend={handleSendMessage}
             thinking={thinking}
+            generating={generating}
+            onStop={handleStopGeneration}
           />
         </main>
       </div>
