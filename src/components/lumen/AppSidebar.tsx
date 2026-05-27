@@ -169,14 +169,14 @@ function SidebarContent({
                       conv.id === activeId ? "text-gold" : "text-muted-foreground"
                     )}
                   />
-                  <span className="truncate pr-5">{conv.title}</span>
+                  <span className="truncate pr-8">{conv.title}</span>
                 </div>
 
-                {/* Hover Trash Action */}
+                {/* Trash Action */}
                 <button
                   onClick={(e) => onDelete(conv.id, e)}
                   aria-label="Delete chat"
-                  className="absolute right-2 opacity-0 group-hover:opacity-100 size-6 rounded-lg grid place-items-center hover:bg-background text-muted-foreground hover:text-destructive transition-all cursor-pointer"
+                  className="absolute right-2 size-6 rounded-lg grid place-items-center hover:bg-background text-muted-foreground hover:text-destructive transition-all cursor-pointer"
                 >
                   <Trash2 className="size-3.5" />
                 </button>
