@@ -32,8 +32,16 @@ function formatScore(score: number) {
   return `${pct}%`;
 }
 
+function stripReferencesFooter(text: string): string {
+  // Matches "References:" (or "Reference(s):") at the end of the text,
+  // optionally followed by list items like "[1] filename..." or trailing whitespace.
+  const regex = /(\r?\n)*\s*(References|Reference\(s\)):?(\s*(\r?\n\s*\[\d+\].*)*|\s*)$/i;
+  return text.replace(regex, "");
+}
+
 function renderFormattedContent(text: string, isUser: boolean) {
-  return text.split("\n").map((line, i) => {
+  const cleanedText = isUser ? text : stripReferencesFooter(text);
+  return cleanedText.split("\n").map((line, i) => {
     const trimmed = line.trim();
     
     // Check if the line represents a stopped generation event
