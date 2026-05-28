@@ -268,33 +268,71 @@ function Home() {
       let done = false;
       let accumulatedContent = "";
       let sources: Source[] = [];
+      let buffer = "";
 
       while (!done) {
         const { value, done: doneReading } = await reader.read();
         done = doneReading;
         if (value) {
           const chunk = decoder.decode(value, { stream: !done });
+          const combined = buffer + chunk;
+          const lines = combined.split("\n");
           
-          // Split by newline to capture individual NDJSON lines
-          const lines = chunk.split("\n").filter(Boolean);
+          // The last element is either empty or a partial line; buffer it
+          buffer = lines.pop() || "";
           
+          let contentUpdated = false;
           for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed) continue;
+            
             try {
-              const parsed = JSON.parse(line);
+              const parsed = JSON.parse(trimmed);
               if (parsed.type === "chunk") {
                 accumulatedContent += parsed.content;
+                contentUpdated = true;
               } else if (parsed.type === "citations") {
                 sources = parsed.sources || [];
+                contentUpdated = true;
               }
             } catch (err) {
-              // Fallback: If line fails to parse, treat raw line text as direct content
-              accumulatedContent += line;
+              console.warn("Skipped unparseable/fragmented stream line:", trimmed);
             }
           }
 
-          // Turn off the thinking indicator as soon as the first chunk arrives
-          setThinking(false);
+          if (contentUpdated) {
+            // Turn off the thinking indicator as soon as the first chunk arrives
+            setThinking(false);
 
+            setConversations((prev) =>
+              prev.map((c) => {
+                if (c.id === activeId) {
+                  return {
+                    ...c,
+                    messages: c.messages.map((m) =>
+                      m.id === assistantMsgId 
+                        ? { ...m, content: accumulatedContent, sources } 
+                        : m
+                    ),
+                  };
+                }
+                return c;
+              })
+            );
+          }
+        }
+      }
+
+      // Handle any leftover in buffer
+      if (buffer.trim()) {
+        try {
+          const parsed = JSON.parse(buffer.trim());
+          if (parsed.type === "chunk") {
+            accumulatedContent += parsed.content;
+          } else if (parsed.type === "citations") {
+            sources = parsed.sources || [];
+          }
+          
           setConversations((prev) =>
             prev.map((c) => {
               if (c.id === activeId) {
@@ -310,6 +348,8 @@ function Home() {
               return c;
             })
           );
+        } catch (err) {
+          console.warn("Could not parse final buffer remnant:", buffer);
         }
       }
 

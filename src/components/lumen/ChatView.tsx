@@ -42,8 +42,22 @@ export function ChatView({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages, thinking]);
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    const distanceFromBottom =
+      container.scrollHeight - container.scrollTop - container.clientHeight;
+    
+    // Only auto-scroll down if the user is already near the bottom (within 250px)
+    // or if we just started thinking/generating a new response.
+    const isNearBottom = distanceFromBottom < 250;
+    const isNewRequest = thinking && messages[messages.length - 1]?.role !== "assistant";
+
+    if (isNearBottom || isNewRequest) {
+      const scrollBehavior = generating ? "auto" : "smooth";
+      endRef.current?.scrollIntoView({ behavior: scrollBehavior, block: "end" });
+    }
+  }, [messages, thinking, generating]);
 
   const handleScroll = () => {
     const container = scrollContainerRef.current;
